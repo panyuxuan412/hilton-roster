@@ -671,7 +671,7 @@
                 </div>
                 <div class="setting-card"><label for="target">当月总指标（元）</label><input id="target" type="number" min="0"
                         step="0.01" value="1964676">
-                    <div class="hint">每月修改一次并保存，下次打开此 HTML 会自动填入保存值。</div><button type="button" class="secondary"
+                    <div class="hint">每月修改一次并保存，所有设备打开都会自动同步最新保存值。</div><button type="button" class="secondary"
                         id="saveTarget" style="margin-top:11px">保存当月总指标</button>
                 </div>
             </div>
@@ -687,48 +687,156 @@
                 <div class="foot-title">数据定位说明</div>
                 1. 当日数据：在 Page0 的 B 列匹配输入日期所在行。<br>
                 2. 当月数据：独立搜索 Page0 中内容为「总计：」的单元格，读取其所在行。<br>
-                3. 当月总指标默认填写；修改后点击「保存当月总指标」，下次在同一浏览器打开此文件会自动恢复。<br>
+                3. 当月总指标默认从云端读取；修改后点击「保存当月总指标」，其他设备打开或刷新页面会自动同步最新值。<br>
                 4. 生成的是可复制纯文本。
             </div>
         </main>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+        const SUPABASE_URL = 'https://hsnihtrmdewcrckzxxxn.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzbmlodHJtZGV3Y3Jja3p4eHhuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMTY0MTIsImV4cCI6MjExMDY5MjQxMn0.qUcew4gTu0pPxfdqklEvurkK5a_zO1G0rhmOWqpheY8';
+        const clientId = 'revenue_client_' + Math.random().toString(36).slice(2, 10);
+        const sb = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
         const $ = id => document.getElementById(id);
         const TARGET_STORAGE_KEY = 'business_revenue_monthly_target_v1';
+        const CONFIG_KEY = 'monthly_revenue_target';
+        const DEFAULT_TARGET = '1964676';
+        let suppressRealtimeUntil = 0;
+
         try {
             const savedTarget = localStorage.getItem(TARGET_STORAGE_KEY);
-            $('target').value = (savedTarget !== null && savedTarget.trim() !== '') ? savedTarget : '1964676';
-        } catch (e) { $('target').value = '1964676'; }
-        $('saveTarget').addEventListener('click', () => {
-            const value = $('target').value.trim();
-            if (value === '' || !Number.isFinite(Number(value)) || Number(value) < 0) {
-                setStatus('请输入有效的当月总指标后再保存。', 'err'); return;
-            }
-            try {
-                localStorage.setItem(TARGET_STORAGE_KEY, String(Number(value)));
-                setStatus('当月总指标已保存。下次使用同一浏览器打开此 HTML 时，会自动填入 ' + numberText(Number(value)) + '。', 'ok');
-            } catch (e) {
-                setStatus('浏览器未允许保存本地数据。请使用 Chrome 或 Edge，并允许本地网站数据存储。', 'err');
-            }
-        });
-        function dateKey(v) {
-            if (v === null || v === undefined) return '';
-            return String(v).trim();
+            $('target').value = (savedTarget !== null && savedTarget.trim() !== '') ? savedTarget : DEFAULT_TARGET;
+        } catch (e) {
+            $('target').value = DEFAULT_TARGET;
         }
-        function clean(v) { return v === null || v === undefined || v === '' ? '' : v; }
+
+        function setStatus(msg, type) {
+            const e = $('status');
+            e.className = 'status ' + type;
+            e.textContent = msg;
+        }
+
         function numberText(v) {
             if (v === null || v === undefined || v === '') return '';
             if (typeof v === 'number') return v.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
             return String(v).trim();
         }
+
         function percentText(v) {
             if (v === null || v === undefined || v === '') return '';
             if (typeof v === 'number') return (v * 100).toFixed(2).replace(/\.00$/, '') + '%';
             const s = String(v).trim(); return s.endsWith('%') ? s : s + '%';
         }
-        function displayDate(s) { const [y, m, d] = s.split('-'); return `${y}年${Number(m)}月${Number(d)}日`; }
-        function setStatus(msg, type) { const e = $('status'); e.className = 'status ' + type; e.textContent = msg; }
+
+        function isEditingTarget() {
+            return document.activeElement === $('target');
+        }
+
+        async function loadTargetFromCloud(silent = true) {
+            if (!sb) return;
+            const saveBtn = $('saveTarget');
+            saveBtn.disabled = true;
+            const origText = saveBtn.textContent;
+            saveBtn.textContent = '同步中…';
+            try {
+                const { data, error } = await sb
+                    .from('app_config')
+                    .select('payload')
+                    .eq('config_key', CONFIG_KEY)
+                    .maybeSingle();
+                if (error) throw error;
+
+                if (data && data.payload !== null && data.payload !== undefined) {
+                    const rawVal = typeof data.payload === 'object' ? data.payload.value : data.payload;
+                    const strVal = String(rawVal ?? '').trim();
+                    if (strVal !== '' && Number.isFinite(Number(strVal)) && Number(strVal) >= 0) {
+                        const normalized = String(Number(strVal));
+                        if (!isEditingTarget()) {
+                            $('target').value = normalized;
+                        }
+                        try { localStorage.setItem(TARGET_STORAGE_KEY, normalized); } catch (_) {}
+                        if (!silent) {
+                            setStatus('已同步最新云端当月总指标：' + numberText(Number(normalized)) + '。', 'ok');
+                        }
+                    }
+                }
+            } catch (err) {
+                if (!silent) {
+                    setStatus('读取云端指标失败，当前显示本地缓存值：' + (err.message || '网络异常'), 'err');
+                }
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = origText;
+            }
+        }
+
+        $('saveTarget').addEventListener('click', async () => {
+            const value = $('target').value.trim();
+            if (value === '' || !Number.isFinite(Number(value)) || Number(value) < 0) {
+                setStatus('请输入有效的当月总指标后再保存。', 'err');
+                return;
+            }
+            const normalized = String(Number(value));
+            try { localStorage.setItem(TARGET_STORAGE_KEY, normalized); } catch (_) {}
+
+            if (!sb) {
+                setStatus('未检测到云端连接，已保存到当前浏览器本地：' + numberText(Number(normalized)) + '。', 'ok');
+                return;
+            }
+
+            const saveBtn = $('saveTarget');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '保存中…';
+            suppressRealtimeUntil = Date.now() + 1500;
+            try {
+                const { error } = await sb
+                    .from('app_config')
+                    .upsert({
+                        config_key: CONFIG_KEY,
+                        payload: { value: Number(normalized), _editor: clientId },
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'config_key' });
+                if (error) throw error;
+                setStatus('当月总指标已保存到云端（' + numberText(Number(normalized)) + '），其他设备打开或刷新页面均会自动同步。', 'ok');
+            } catch (e) {
+                setStatus('云端保存失败（已暂存当前浏览器本地）：' + (e.message || '请检查网络或 Supabase 权限'), 'err');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '保存当月总指标';
+            }
+        });
+
+        function subscribeTargetRealtime() {
+            if (!sb) return;
+            sb.channel('revenue_target_sync')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, payload => {
+                    if (Date.now() < suppressRealtimeUntil) return;
+                    const row = payload.new;
+                    if (!row || row.config_key !== CONFIG_KEY || row.payload == null) return;
+                    const editor = typeof row.payload === 'object' ? row.payload._editor : null;
+                    if (editor === clientId) return;
+                    const rawVal = typeof row.payload === 'object' ? row.payload.value : row.payload;
+                    const strVal = String(rawVal ?? '').trim();
+                    if (strVal !== '' && Number.isFinite(Number(strVal)) && Number(strVal) >= 0) {
+                        const normalized = String(Number(strVal));
+                        if (!isEditingTarget()) {
+                            $('target').value = normalized;
+                        }
+                        try { localStorage.setItem(TARGET_STORAGE_KEY, normalized); } catch (_) {}
+                        setStatus('已自动同步其他设备更新的当月总指标：' + numberText(Number(normalized)) + '。', 'ok');
+                    }
+                })
+                .subscribe();
+        }
+
+        loadTargetFromCloud(true);
+        subscribeTargetRealtime();
+
         $('generate').addEventListener('click', async () => {
             $('status').className = 'status'; $('result').style.display = 'none';
             const file = $('file').files[0], date = $('date').value, target = $('target').value.trim();
