@@ -1716,6 +1716,181 @@
             display: none;
         }
 
+        /* 居中渐变液态玻璃解锁密码模态框 */
+        .unlock-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background:
+                radial-gradient(circle at 22% 24%, rgba(49, 94, 251, .28), transparent 45%),
+                radial-gradient(circle at 78% 76%, rgba(8, 145, 155, .26), transparent 45%),
+                rgba(19, 35, 74, .34);
+            backdrop-filter: blur(12px) saturate(1.4);
+            -webkit-backdrop-filter: blur(12px) saturate(1.4);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity .24s ease, visibility .24s ease;
+        }
+
+        .unlock-overlay.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .unlock-card {
+            width: 100%;
+            max-width: 390px;
+            border-radius: 24px;
+            overflow: hidden;
+            background:
+                linear-gradient(155deg, rgba(255, 255, 255, .94), rgba(235, 244, 255, .88) 58%, rgba(226, 246, 252, .9));
+            border: 1px solid rgba(255, 255, 255, .96);
+            box-shadow:
+                0 26px 68px rgba(20, 44, 98, .28),
+                0 0 0 1px rgba(93, 78, 232, .14),
+                inset 0 1px 0 rgba(255, 255, 255, .98);
+            backdrop-filter: blur(36px) saturate(1.75);
+            -webkit-backdrop-filter: blur(36px) saturate(1.75);
+            transform: translateY(12px) scale(.97);
+            transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .unlock-overlay.is-open .unlock-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .unlock-banner {
+            padding: 18px 22px 16px;
+            background: linear-gradient(115deg, rgba(29, 60, 142, .95), rgba(49, 94, 251, .92) 55%, rgba(8, 145, 155, .9));
+            color: #fff;
+            position: relative;
+        }
+
+        .unlock-banner::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .18), transparent 65%);
+        }
+
+        .unlock-pill {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .2);
+            border: 1px solid rgba(255, 255, 255, .38);
+            margin-bottom: 8px;
+        }
+
+        .unlock-banner h3 {
+            margin: 0 0 4px;
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: .4px;
+        }
+
+        .unlock-banner p {
+            margin: 0;
+            font-size: 12px;
+            color: rgba(238, 245, 255, .92);
+            line-height: 1.5;
+        }
+
+        .unlock-body {
+            padding: 20px 22px 22px;
+        }
+
+        .unlock-input-wrap {
+            position: relative;
+            padding: 2px;
+            border-radius: 14px;
+            background: linear-gradient(115deg, rgba(49, 94, 251, .36), rgba(93, 78, 232, .32), rgba(8, 145, 155, .36));
+            transition: box-shadow .2s ease;
+        }
+
+        .unlock-input-wrap:focus-within {
+            background: linear-gradient(115deg, #315efb, #5d4ee8, #08919b);
+            box-shadow: 0 8px 22px rgba(49, 94, 251, .22);
+        }
+
+        .unlock-input {
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: var(--ink);
+            background: linear-gradient(135deg, #ffffff, #f3f7ff);
+        }
+
+        .unlock-input:focus {
+            outline: none;
+            background: #ffffff;
+        }
+
+        .unlock-error {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #b4233c;
+            background: linear-gradient(90deg, rgba(255, 240, 242, .96), rgba(255, 228, 233, .92));
+            border: 1px solid rgba(255, 194, 204, .9);
+            display: none;
+        }
+
+        .unlock-error.show {
+            display: block;
+        }
+
+        .unlock-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .unlock-btn-cancel {
+            background: linear-gradient(135deg, #f3f6fc, #e6edf9);
+            color: #3b4d6b;
+            border: 1px solid #cbd8ec;
+            padding: 10px 16px;
+        }
+
+        .unlock-btn-confirm {
+            background: linear-gradient(105deg, #315efb, #5d4ee8 58%, #08919b);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .42);
+            padding: 10px 20px;
+            box-shadow: 0 8px 20px rgba(49, 94, 251, .28);
+        }
+
+        @keyframes unlockShake {
+            0%, 100% { transform: translateX(0); }
+            22% { transform: translateX(-7px); }
+            45% { transform: translateX(7px); }
+            68% { transform: translateX(-4px); }
+            85% { transform: translateX(4px); }
+        }
+
+        .unlock-card.is-shake {
+            animation: unlockShake .34s ease;
+        }
+
         .head-right {
             display: flex;
             align-items: center;
@@ -1923,6 +2098,27 @@
         </main>
     </div>
 
+    <!-- 解锁编辑密码弹窗 -->
+    <div class="unlock-overlay" id="unlockOverlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+        <div class="unlock-card" id="unlockCard">
+            <div class="unlock-banner">
+                <span class="unlock-pill">EDIT LOCK · SECURITY VERIFY</span>
+                <h3 id="unlockTitle">解锁编辑排班表</h3>
+                <p>当前月份处于锁定状态，请输入修改密码以继续编辑</p>
+            </div>
+            <form class="unlock-body" id="unlockForm">
+                <div class="unlock-input-wrap">
+                    <input type="password" class="unlock-input" id="unlockPassword" placeholder="请输入修改密码" autocomplete="off">
+                </div>
+                <div class="unlock-error" id="unlockError">密码不正确，请重新输入</div>
+                <div class="unlock-actions">
+                    <button type="button" class="unlock-btn-cancel" id="unlockCancel">取消</button>
+                    <button type="submit" class="unlock-btn-confirm" id="unlockConfirm">确认解锁</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="toast" id="toast"></div>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1930,6 +2126,7 @@
         const SUPABASE_URL = 'https://hsnihtrmdewcrckzxxxn.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzbmlodHJtZGV3Y3Jja3p4eHhuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMTY0MTIsImV4cCI6MjExMDY5MjQxMn0.qUcew4gTu0pPxfdqklEvurkK5a_zO1G0rhmOWqpheY8';
         const clientId = 'client_' + Math.random().toString(36).slice(2, 10);
+        const UNLOCK_PASSWORD = 'Frozen';
         const sb = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
             : null;
@@ -1974,6 +2171,7 @@
         let suppressRealtimeUntil = 0;
         let appInitialized = false;
         let realtimeChannel = null;
+        let unlockResolver = null;
 
         function normalizeRosterPayload(raw) {
             const base = raw && typeof raw === 'object' ? raw : {};
@@ -2376,6 +2574,57 @@
             applyCardStack();
         });
 
+        function closeUnlockModal(result = false) {
+            const overlay = $('unlockOverlay');
+            overlay.classList.remove('is-open');
+            const resolver = unlockResolver;
+            unlockResolver = null;
+            if (resolver) resolver(result);
+        }
+
+        function requestUnlockPassword() {
+            return new Promise(resolve => {
+                unlockResolver = resolve;
+                const overlay = $('unlockOverlay');
+                const card = $('unlockCard');
+                const input = $('unlockPassword');
+                const err = $('unlockError');
+
+                card.classList.remove('is-shake');
+                err.classList.remove('show');
+                input.value = '';
+                overlay.classList.add('is-open');
+                setTimeout(() => input.focus(), 40);
+            });
+        }
+
+        $('unlockCancel').addEventListener('click', () => closeUnlockModal(false));
+        $('unlockOverlay').addEventListener('click', e => {
+            if (e.target === $('unlockOverlay')) closeUnlockModal(false);
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && $('unlockOverlay').classList.contains('is-open')) {
+                closeUnlockModal(false);
+            }
+        });
+        $('unlockForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = $('unlockPassword').value;
+            const err = $('unlockError');
+            const card = $('unlockCard');
+            if (val === UNLOCK_PASSWORD) {
+                err.classList.remove('show');
+                closeUnlockModal(true);
+            } else {
+                err.classList.add('show');
+                card.classList.remove('is-shake');
+                void card.offsetWidth;
+                card.classList.add('is-shake');
+                $('unlockPassword').focus();
+                $('unlockPassword').select();
+            }
+        });
+
         function key() {return $('month').value}
         function days() {let [y, m] = key().split('-').map(Number); return new Date(y, m, 0).getDate()}
         function weekday(day) {return ['日', '一', '二', '三', '四', '五', '六'][new Date(...key().split('-').map(Number).map((v, i) => i === 1 ? v - 1 : v), day).getDay()]}
@@ -2640,7 +2889,9 @@
                 $('offCountdown').textContent = '--:--:--';
                 $('offAt').textContent = '等待交接时间';
             }
-            const events = [['A', 7, 30, '早班'], ['D', 9, 0, '行政班'], ['H', 11, 0, 'H班'], ['B', 15, 30, '中班'], ['C', 23, 30, '晚班']];
+
+            // 接班人员仅考核 A、B、C 班，不参与其他班次提示
+            const events = [['A', 7, 30, '早班'], ['B', 15, 30, '中班'], ['C', 23, 30, '晚班']];
             let upcoming = null;
             for (let offset = 0; offset <= 1 && !upcoming; offset++) {
                 let date = new Date(now); date.setDate(date.getDate() + offset);
@@ -2663,7 +2914,14 @@
         $('month').addEventListener('change', loadMonth);
         $('addBtn').addEventListener('click', () => {let name = prompt('请输入员工姓名：'); if (name && name.trim()) {if (data.employees.some(e => e.name.trim() === name.trim())) {toast('该员工已存在'); return } data.employees.push({name: name.trim(), shifts: {}}); persist(); render()} });
         $('saveBtn').addEventListener('click', () => {if (!data.employees.length) {toast('请先添加员工'); return } if (data.employees.some(e => !e.name.trim())) {toast('请完善员工姓名'); return } data.saved = true; persist(true); render(); toast('本月排班已保存并锁定，已同步云端')});
-        $('editBtn').addEventListener('click', () => {if (confirm('解锁后可修改本月排班，修改后需要重新保存。确定解锁吗？')) {data.saved = false; persist(true); render(); toast('已解锁，可以编辑')} })
+        $('editBtn').addEventListener('click', async () => {
+            const ok = await requestUnlockPassword();
+            if (!ok) return;
+            data.saved = false;
+            persist(true);
+            render();
+            toast('密码验证通过，已解锁编辑');
+        });
         $('printBtn').addEventListener('click', () => window.print());
         $('exportBtn').addEventListener('click', () => {
             if (!window.XLSX) {alert('Excel 组件加载失败，请检查网络连接后刷新页面再试。'); return;}
